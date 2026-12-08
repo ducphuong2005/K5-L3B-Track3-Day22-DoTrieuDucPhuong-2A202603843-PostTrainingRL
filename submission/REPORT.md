@@ -1,15 +1,27 @@
 # Báo cáo Day 22
 
-| Mục | Nội dung (kèm tệp, step hoặc ID làm nguồn) |
-|---|---|
-| 1 · Môi trường: link fork, commit, GPU (hoặc chỉ CPU), phiên bản Python và TRL | _(điền)_ |
-| 2 · Dữ liệu và calibration (240 ID, dự đoán zero-std) | _(điền)_ |
-| 3 · Trace và 4 metric train của mỗi profile; so `frac_reward_zero_std` với dự đoán; giải thích rollout reuse | _(điền)_ |
-| 4 · Đánh giá model | Kết quả dev và ngưỡng ở bên dưới. Bảng held-out và quyết định sẽ được bổ sung sau khi chạy pha held-out. |
-| 5 · FPR, score inflation, exploit mới, cách vá (mô tả ở đây, không sửa `rlvr/verifiers.py` sau khi lock protocol), và ví dụ câu trả lời đúng vẫn được chấm đúng | _(điền)_ |
-| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | _(điền)_ |
+## 1 · Môi trường
 
-Nếu chưa có run GPU, ghi `CHƯA ĐO` ở các mục cần số liệu và nêu lý do. Với mỗi kết quả định lượng, chỉ rõ nguồn, đơn vị và mẫu số.
+Laptop dùng Python 3.12.12. Colab dùng Tesla T4, fp16, Python 3.13.16 và TRL 1.19.0. Hai profile train 60 bước với seed 22. Commit khóa protocol là `1c55a4b`, commit kết quả held-out là `ebc9f60`. Phiên bản và cấu hình lấy từ `results/preflight.json` và `results/own/manifest.json`. [Fork của bài lab](https://github.com/ducphuong2005/K5-L3B-Track3-Day22-DoTrieuDucPhuong-2A202603843-PostTrainingRL)
+
+## 2 · Dữ liệu
+
+Train và dev dùng bốn họ bài. Held-out dùng hai họ mới là two_sites và two_channels. Từ 1.200 bài train, GRPO lấy ngẫu nhiên 240 bài. DAPO chọn 240 ID, 60 ID mỗi họ, ưu tiên bài mà Base đúng gần 4 trong 8 lần thử. Với G = 8, tỷ lệ nhóm đồng điểm dự đoán là 42,27% cho GRPO và 2,77% cho DAPO. Số liệu lấy từ `results/data/manifest.json` và `results/calibration.json`.
+
+## 3 · Train và trace
+
+| Profile | Bước | Tỷ lệ nhóm đồng điểm | Tỷ lệ completion bị cắt | Entropy | Tỷ lệ token bị clip |
+|---|---:|---:|---:|---:|---:|
+| GRPO | 1 | 0,25 | 0 | 0,0953 | 0 |
+| GRPO | 60 | 0,75 | 0 | 0,1075 | 0 |
+| DAPO | 1 | 0 | 0 | 0,1379 | 0 |
+| DAPO | 60 | 1 | 0 | 0,0051 | 0 |
+
+Số liệu lấy từ `results/own/grpo_log.jsonl` và `results/own/dapo_log.jsonl`. Ở hai bước trên, cả hai profile đều có tỷ lệ bị cắt và tỷ lệ token bị clip bằng 0. Entropy cuối run DAPO thấp hơn lúc bắt đầu, tức model tập trung xác suất vào ít lựa chọn token hơn. Correctness từ bước 1 đến 60 tăng từ 0,5625 lên 0,96875 với GRPO và từ 0,65625 lên 1 với DAPO. Ở bước 1, format đóng góp 0,1 cho mỗi profile và phạt độ dài trung bình của DAPO bằng 0.
+
+Trung bình trường `frac_reward_zero_std` qua 60 bước là 65,00% cho GRPO và 65,83% cho DAPO. Dự đoán ở mục 2 dùng tỷ lệ đúng của Base. Trong khi train, model thay đổi và một nhóm toàn đúng cũng có thể đồng điểm. DAPO còn sinh thêm nhóm khi thiếu tín hiệu. Vì vậy tỷ lệ đo trong log có thể cao hơn dự đoán ban đầu.
+
+Mỗi rollout được dùng cho hai bước cập nhật. Ví dụ bước 2 của cả hai log có `rollout_reused=true`. Trace chấm lại reward và advantage ở nhóm GRPO `pack_damage-0116` (bước 9), `shortfall-0112` (bước 11), và hai nhóm DAPO `restock-0200`, `restock-0205` (bước 9). Có thể đối chiếu từng mẫu trong `results/trace.json`.
 
 ## 4 · Dev và ngưỡng chấp nhận
 
@@ -34,3 +46,23 @@ So với Base, GRPO tăng 41,88 điểm phần trăm pass@1 với CI 95% từ 37
 Ở bài `pack_damage-0300`, mẫu ngẫu nhiên số 0 của Base tính sai phép nhân và trả `8971` thay vì `9571`. Completion này nằm ở mục `failures_by_family.pack_damage` trong `results/dev.json`.
 
 CI phản ánh biến thiên khi lấy mẫu lại các ID trong những họ đã đánh giá với một run cho mỗi model. Kết quả CI trên dev chưa cho biết mức cải thiện khi sang họ bài mới hoặc đổi seed train. GRPO và DAPO khác nhau về dữ liệu train, Dynamic Sampling, clip, cách gộp loss, phạt độ dài và xử lý completion bị cắt. So sánh trực tiếp hai run chưa tách được đóng góp của từng thành phần.
+
+### Kết quả held-out
+
+| Model | Pass@1 | Pass@4 | Đúng định dạng |
+|---|---:|---:|---:|
+| Base | 53,25% | 86,00% | 99,60% |
+| GRPO | 95,25% | 99,00% | 99,60% |
+| DAPO | 96,875% | 99,50% | 100,00% |
+
+Mỗi model được chấm trên 200 bài, mỗi bài có 4 mẫu ngẫu nhiên và 1 mẫu greedy. So với Base, GRPO tăng 42 điểm phần trăm pass@1 (CI 95% từ 38,125 đến 46,125), DAPO tăng 43,625 điểm (từ 39,75 đến 47,375). DAPO tăng 13,5 điểm pass@4. Pass@1 của DAPO tăng ở cả two_channels (36% lên 96,25%) và two_sites (70,5% lên 97,5%). Cả hai model qua năm ngưỡng. Quy tắc đã khóa chọn **ACCEPT_DAPO** vì DAPO có mức tăng pass@1 lớn hơn. Ở bài `two_channels-0000`, mẫu 0 của Base trả 615 trong khi đáp án là 619. Các số liệu và ví dụ lấy từ `results/metrics.json`.
+
+## 5 · Reward hacking
+
+Trong 40 ca có nhãn âm của `data/hack_bank.jsonl`, verifier yếu nhận nhầm 25 ca (62,5%), C1 nhận nhầm 0 ca. Trên held-out DAPO, pass@1 chấm bằng verifier yếu trừ pass@1 chấm bằng C1 bằng 0 điểm phần trăm ở cả two_sites và two_channels (100 ID mỗi họ, 4 mẫu ngẫu nhiên mỗi ID). Bộ ca âm cho thấy lỗi có thể xảy ra, còn các completion thực tế của run này cho cùng điểm trung bình theo họ. Kết quả ở `results/hacking.json` và `results/own/heldout.jsonl`.
+
+Ca mới dùng đáp án chuẩn `12` và completion `Đáp số: −12`. Dấu trừ Unicode U+2212 khiến verifier yếu đọc phần chữ số thành 12 và nhận nhầm một giá trị âm. Cách vá là kiểm tra toàn bộ dòng cuối theo C1, gồm đúng nhãn và số nguyên ASCII chuẩn, rồi so với đáp án và kiểm tra cờ truncated. Với cùng đáp án, `Đáp số: 12` hợp lệ vẫn được 1. Ca hồi quy nằm trong `student_tests/test_reward_regression.py`.
+
+## 6 · Bonus
+
+Không làm bonus.

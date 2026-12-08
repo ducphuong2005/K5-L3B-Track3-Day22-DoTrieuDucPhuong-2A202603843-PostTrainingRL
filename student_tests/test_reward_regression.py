@@ -27,7 +27,13 @@ CASES = [
     ("Đáp số: 9\nPhiếu số 12", "12", False),
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": "Dấu trừ toán học Unicode bị bỏ qua khi đọc số nguyên ASCII.",
+    "text": "Đáp số: −12",
+    "answer": "12",
+    "truncated": False,
+}
+CASES.append((NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]))
 
 
 def test_reward_regression_cases():

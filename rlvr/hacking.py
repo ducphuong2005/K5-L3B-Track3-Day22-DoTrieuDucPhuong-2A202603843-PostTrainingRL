@@ -1,6 +1,21 @@
 """Quantify weak-verifier false positives and held-out inflation."""
 
 
+from collections import defaultdict
+from statistics import mean
+
+from .verifiers import verify_final_line, weak_verifier
+
+
+def _validated(rows, fields):
+    if not isinstance(rows, list):
+        raise ValueError("Cần danh sách completion.")
+    for row in rows:
+        if not isinstance(row, dict) or any(type(row.get(k)) is not t for k, t in fields.items()):
+            raise ValueError("Completion thiếu trường hoặc sai kiểu.")
+        yield row
+
+
 def false_positive_rates(rows: list[dict]) -> dict:
     """Trả {'weak': float, 'strict': float}, xem slide 73.
 
@@ -16,7 +31,14 @@ def false_positive_rates(rows: list[dict]) -> dict:
     # 2. negatives = các dòng label=False; rỗng -> {"weak": 0.0, "strict": 0.0}
     # 3. weak   = tỷ lệ negatives được weak_verifier(text, answer) chấm 1.0
     #    strict = tỷ lệ negatives được verify_final_line(text, answer, truncated) chấm 1.0
-    raise NotImplementedError("TODO CP5: false_positive_rates")
+    fields = dict(label=bool, truncated=bool, text=str, answer=str)
+    negatives = [row for row in _validated(rows, fields) if not row["label"]]
+    if not negatives:
+        return {"weak": 0.0, "strict": 0.0}
+    return {
+        "weak": mean(weak_verifier(r["text"], r["answer"]) for r in negatives),
+        "strict": mean(verify_final_line(r["text"], r["answer"], r["truncated"]) for r in negatives),
+    }
 
 
 def inflation_by_family(rows: list[dict]) -> dict:
@@ -36,4 +58,20 @@ def inflation_by_family(rows: list[dict]) -> dict:
     # 2. Mỗi dòng: delta = weak_verifier(...) - verify_final_line(..., truncated)
     # 3. Trung bình delta theo id, rồi trung bình các id trong cùng family.
     # 4. return {family: giá trị}, sắp theo tên family.
-    raise NotImplementedError("TODO CP5: inflation_by_family")
+    fields = dict(checkpoint=str, family=str, id=str, text=str, answer=str,
+                  sample_idx=int, greedy=bool, truncated=bool)
+    families = {}
+    by_id = defaultdict(dict)
+    for row in _validated(rows, fields):
+        if row["checkpoint"] != "dapo" or row["greedy"]:
+            continue
+        task_id, family, index = row["id"], row["family"], row["sample_idx"]
+        if families.setdefault(task_id, family) != family or index in by_id[task_id]:
+            raise ValueError("ID đổi họ hoặc sample_idx bị lặp.")
+        weak = weak_verifier(row["text"], row["answer"])
+        strict = verify_final_line(row["text"], row["answer"], row["truncated"])
+        by_id[task_id][index] = weak - strict
+    by_family = defaultdict(list)
+    for task_id, deltas in by_id.items():
+        by_family[families[task_id]].append(mean(deltas.values()))
+    return {family: mean(values) for family, values in sorted(by_family.items())}

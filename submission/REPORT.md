@@ -65,4 +65,8 @@ Ca mới dùng đáp án chuẩn `12` và completion `Đáp số: −12`. Dấu 
 
 ## 6 · Bonus
 
-Không làm bonus.
+**S3 · Verifier JSON.** Verifier nhận một JSON object có đúng trường `net_quantity` kiểu số nguyên và so với đáp án. Với đáp án 1, `{"net_quantity": 1}` được 1 điểm. JSON có khóa trùng, giá trị `true` hoặc số 2 đều được 0. Mã ở `submission/stretch/bonus_cpu.py`, các ca kiểm tra ở `submission/stretch/test_bonus_cpu.py`.
+
+**S4 · Dr. GRPO.** Với reward `[1, 0]`, trừ trung bình nhóm 0,5 cho advantage `[+0,5, −0,5]`. Dùng epsilon 0,2. Completion đầu có ratio 1,3 và một token giữ lại, cho loss −0,6. Completion thứ hai có hai ratio 0,7 và 1,0, cho loss +0,4 và +0,5. Với giới hạn 4 token mỗi completion, mẫu số cố định là 2 × 4 = 8 và loss cả batch là (−0,6 + 0,4 + 0,5) / 8 = **0,0375**. Test đối chiếu giá trị này trong `submission/stretch/test_bonus_cpu.py`. [Bài báo Dr. GRPO](https://openreview.net/pdf/538cc1d05b9aca03a8d20d011f9adebf0e5dfb32.pdf#page=6) · [Công thức chuẩn hóa trong TRL](https://huggingface.co/docs/trl/v0.19.0/en/grpo_trainer)
+
+**S1 và S2.** Đã chuẩn bị `submission/stretch/bonus_gpu.py` để chạy hai thí nghiệm cùng seed với GRPO và tổng hợp số liệu sau khi train trên GPU. Kết quả hai thí nghiệm đang chờ run.

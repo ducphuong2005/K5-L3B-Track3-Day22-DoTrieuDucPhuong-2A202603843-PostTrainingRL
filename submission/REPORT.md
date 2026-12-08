@@ -65,8 +65,10 @@ Ca mới dùng đáp án chuẩn `12` và completion `Đáp số: −12`. Dấu 
 
 ## 6 · Bonus
 
+**S1 · Train bằng verifier yếu.** Hai run dùng cùng seed 22, cùng dữ liệu và đều train 60 bước. Reward trung bình của 5 bước đầu và 5 bước cuối lần lượt là 0,600 và 1,000 với verifier yếu, 0,686 và 1,088 với GRPO dùng C1. GRPO còn có thưởng định dạng nên hai thang reward khác nhau. Khi chấm lại 960 completion train của mỗi run bằng C1, run verifier yếu đúng 826/960 (86,04%) và GRPO đúng 857/960 (89,27%). Trên 40 ca âm trong `data/hack_bank.jsonl`, verifier yếu nhận nhầm 25 ca (62,5%) và C1 nhận nhầm 0 ca (0%). Số liệu lấy từ `results/extra-weak/`, `results/own/grpo_log.jsonl` và `results/bonus_gpu_summary.json`.
+
+**S2 · GRPO với Dynamic Sampling.** Run ablation dùng `configs/ablation/online_sampling.yaml`, cùng dữ liệu, seed 22 và 60 bước với GRPO đối chứng. GRPO sinh 120 nhóm và giữ cả 120. Run ablation sinh 273 nhóm, trong đó 153 nhóm được sinh thêm sau vòng đầu. Sampler giữ 120 nhóm và bỏ 153 nhóm. Trong 120 nhóm được giữ, 28 nhóm đến từ các vòng sinh thêm và 56 nhóm đồng điểm được dùng để bù batch khi hết lượt lấy mẫu. Chấm bằng C1 trên tất cả completion đã sinh, ablation đúng 2.013/2.184 (92,17%) và GRPO đúng 857/960 (89,27%). Đây là accuracy của completion train do từng run sinh ra. Số liệu lấy từ `results/abl_online_sampling/manifest.json`, `results/own/grpo_rollouts.jsonl` và `results/bonus_gpu_summary.json`.
+
 **S3 · Verifier JSON.** Verifier nhận một JSON object có đúng trường `net_quantity` kiểu số nguyên và so với đáp án. Với đáp án 1, `{"net_quantity": 1}` được 1 điểm. JSON có khóa trùng, giá trị `true` hoặc số 2 đều được 0. Mã ở `submission/stretch/bonus_cpu.py`, các ca kiểm tra ở `submission/stretch/test_bonus_cpu.py`.
 
 **S4 · Dr. GRPO.** Với reward `[1, 0]`, trừ trung bình nhóm 0,5 cho advantage `[+0,5, −0,5]`. Dùng epsilon 0,2. Completion đầu có ratio 1,3 và một token giữ lại, cho loss −0,6. Completion thứ hai có hai ratio 0,7 và 1,0, cho loss +0,4 và +0,5. Với giới hạn 4 token mỗi completion, mẫu số cố định là 2 × 4 = 8 và loss cả batch là (−0,6 + 0,4 + 0,5) / 8 = **0,0375**. Test đối chiếu giá trị này trong `submission/stretch/test_bonus_cpu.py`. [Bài báo Dr. GRPO](https://openreview.net/pdf/538cc1d05b9aca03a8d20d011f9adebf0e5dfb32.pdf#page=6) · [Công thức chuẩn hóa trong TRL](https://huggingface.co/docs/trl/v0.19.0/en/grpo_trainer)
-
-**S1 và S2.** Đã chuẩn bị `submission/stretch/bonus_gpu.py` để chạy hai thí nghiệm cùng seed với GRPO và tổng hợp số liệu sau khi train trên GPU. Kết quả hai thí nghiệm đang chờ run.

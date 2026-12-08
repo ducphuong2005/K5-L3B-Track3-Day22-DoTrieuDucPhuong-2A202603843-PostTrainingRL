@@ -1,0 +1,33 @@
+{
+  "grpo_control": {
+    "steps": 60,
+    "rollout_count": 960,
+    "reward_first5": 0.68625,
+    "reward_last5": 1.0875000000000001,
+    "rollout_c1_accuracy": 0.8927083333333333
+  },
+  "s1": {
+    "weak_train": {
+      "steps": 60,
+      "rollout_count": 960,
+      "reward_first5": 0.6,
+      "reward_last5": 1.0,
+      "rollout_c1_accuracy": 0.8604166666666667
+    },
+    "fpr_on_hack_bank": {
+      "weak": 0.625,
+      "strict": 0.0
+    }
+  },
+  "s2": {
+    "steps": 60,
+    "rollout_count": 2184,
+    "reward_first5": 0.8500000000000001,
+    "reward_last5": 1.0,
+    "rollout_c1_accuracy": 0.9217032967032966,
+    "generated": 273,
+    "discarded": 153,
+    "replenished": 153,
+    "fallback_fill": 56
+  }
+}
